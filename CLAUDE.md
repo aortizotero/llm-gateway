@@ -37,3 +37,25 @@ Node ≥ 24 + TypeScript with no build step (native type stripping), `hono`, `no
 - **M5 done**: `/healthz` + `/readyz`, Dockerfile + `.dockerignore` + `.gitattributes`, README rewritten for a senior AI manager audience (problem → results → decisions → lessons from real providers → build vs. buy → scale roadmap; technical detail below). No hosted demo, by decision. Image verified: builds (338 MB), runs as `node`, HEALTHCHECK healthy, 8 security headers, real request served, keys + ledger survive a container restart via the `/data` volume. 63 tests pass.
 - 2026-10-28: `timeouts` raised to `perHopMs` 120000 / `firstTokenMs` 60000 (were 30000 / 15000) for batch work from `ecom-growth-agents` (E4 analysts read ~15k tokens and take 20–40 s; at 30 s, timeouts tripped every breaker and took down whole runs). The old values suit chat bots; per-alias timeouts would let both coexist.
 - Audience: the repo exists to show reasoning to hiring managers for senior AI roles. Keep the README's top half decision-oriented; technical detail goes below or in `docs/`.
+
+## Capas de arquitectura
+
+Revisión 2026-10-10 contra el checklist de 13 capas de `~/CLAUDE.md`. ✅ cubierta · ⚠️ parcial · ❌ falta · N/A no aplica. Actualizar al cerrar cada cambio de arquitectura.
+
+| Capa | Estado | Nota |
+|---|---|---|
+| 1 Front end | N/A | gateway HTTP sin UI |
+| 2 APIs/backend | ✅ | OpenAI-compatible, streaming, admin, fallback de proveedores |
+| 3 DB/storage | ⚠️ | SQLite WAL en volumen `/data`, sin backup |
+| 4 Auth/permisos | ✅ | keys por tenant con hash, admin con `timingSafeEqual` |
+| 5 Hosting/deploy | ⚠️ | Dockerfile listo; sin deploy público por decisión |
+| 6 Cloud/compute | ✅ | `node:24-slim` como usuario `node` |
+| 7 CI/CD + git | ⚠️ | git con remoto, 63 tests sin CI que los corra |
+| 8 Seguridad/RLS | ✅ | security headers, `bodyLimit` 1 MB, budgets reserve→settle |
+| 9 Rate limiting | ✅ | RPM/TPM por tenant + presupuesto mensual |
+| 10 Caching/CDN | N/A | proxy de respuestas no cacheables |
+| 11 Load balancing/scaling | ⚠️ | circuit breakers, pero una instancia y estado en memoria |
+| 12 Errores/logs | ⚠️ | log JSON por request, sin agregador ni alertas |
+| 13 Availability/recovery | ✅ | `/healthz`, `/readyz`, `HEALTHCHECK`, fallback; falta backup del SQLite |
+
+**Siguiente: GitHub Actions con `npm test` (el repo es portafolio, CI verde suma).**
